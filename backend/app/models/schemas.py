@@ -155,3 +155,23 @@ class HealthResponse(BaseModel):
     ocr_loaded: bool
     browser_ready: bool
     privacy_gateway: str
+
+
+class VoiceStatusResponse(BaseModel):
+    enabled: bool
+    provider: str
+    mode_label: str
+    hosted_opt_in: bool
+    available: bool
+    max_bytes: int
+    max_duration_seconds: int
+    allowed_mime_types: list[str]
+    disclosure: str
+    unavailable_reason: Optional[str] = None
+
+
+class VoiceTranscribeResponse(BaseModel):
+    transcript: str
+    provider: str
+    duration_seconds: Optional[float] = None
+    empty: bool = False

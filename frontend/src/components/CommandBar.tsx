@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Send } from "lucide-react";
 import { api, ApiError } from "../services/api";
 import type { TaskStatus } from "../types";
+import { VoiceInput } from "./VoiceInput";
 
 interface CommandBarProps {
   onTaskStarted: (task: TaskStatus) => void;
@@ -13,14 +14,14 @@ export function CommandBar({ onTaskStarted, disabled }: CommandBarProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!instruction.trim()) return;
+  const submitInstruction = async (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (!trimmed) return;
 
     setLoading(true);
     setError(null);
     try {
-      const task = await api.createTask({ instruction: instruction.trim() });
+      const task = await api.createTask({ instruction: trimmed });
       setInstruction("");
       onTaskStarted(task);
     } catch (err) {
@@ -34,6 +35,11 @@ export function CommandBar({ onTaskStarted, disabled }: CommandBarProps) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitInstruction(instruction);
   };
 
   return (
@@ -54,6 +60,14 @@ export function CommandBar({ onTaskStarted, disabled }: CommandBarProps) {
             {loading ? "Starting..." : "Run"}
           </button>
         </div>
+
+        <VoiceInput
+          disabled={disabled || loading}
+          onConfirmTranscript={async (confirmed) => {
+            setInstruction(confirmed);
+            await submitInstruction(confirmed);
+          }}
+        />
 
         {error && (
           <div

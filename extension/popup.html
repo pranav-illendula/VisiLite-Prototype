@@ -26,6 +26,37 @@
                 <button id="cancelBtn" class="secondary-btn hidden" type="button">Stop</button>
             </div>
 
+            <section class="voice-panel" aria-label="Voice Mode">
+                <div class="voice-header">
+                    <label class="voice-toggle-label">
+                        <input id="voiceOptInToggle" type="checkbox">
+                        <span>Opt-in Voice Mode (Push-to-Talk)</span>
+                    </label>
+                    <span id="voiceModeBadge" class="voice-badge">Off</span>
+                </div>
+
+                <div id="voiceControls" class="voice-body hidden">
+                    <p id="voiceDisclosure" class="voice-disclosure"></p>
+                    <div class="button-row">
+                        <button id="voiceRecordBtn" type="button" class="small-btn voice-record-btn">Start Recording</button>
+                        <button id="voiceStopBtn" type="button" class="small-btn hidden">Stop &amp; Transcribe</button>
+                        <button id="voiceCancelBtn" type="button" class="small-btn hidden">Cancel</button>
+                        <button id="voiceMicHelpBtn" type="button" class="small-btn hidden">Grant Mic</button>
+                    </div>
+                    <p id="voiceLiveStatus" role="status" aria-live="polite" class="voice-status"></p>
+                    <p id="voiceErrorBanner" role="alert" aria-live="assertive" class="voice-error hidden"></p>
+
+                    <div id="voiceReviewBox" class="voice-review hidden">
+                        <label for="voiceTranscriptInput">Review &amp; edit transcript before submitting:</label>
+                        <textarea id="voiceTranscriptInput" rows="2" placeholder="Transcribed command..."></textarea>
+                        <div class="button-row">
+                            <button id="voiceConfirmBtn" type="button" class="primary-btn" style="padding: 7px 10px; font-size: 12px;">Confirm &amp; Submit</button>
+                            <button id="voiceDiscardBtn" type="button" class="small-btn">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <details class="security-panel">
                 <summary>Local Security &amp; Vault</summary>
                 <div class="security-body">

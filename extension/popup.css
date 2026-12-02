@@ -204,6 +204,89 @@ textarea:focus {
     display: none !important;
 }
 
+/* Voice Mode */
+.voice-panel {
+    margin-top: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 8px;
+    background: #fafafa;
+    font-size: 12px;
+}
+
+.voice-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.voice-toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: #374151;
+    cursor: pointer;
+}
+
+.voice-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.voice-body {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.voice-disclosure {
+    margin: 0;
+    font-size: 11px;
+    color: #4b5563;
+    line-height: 1.4;
+}
+
+.voice-record-btn {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.voice-status {
+    margin: 0;
+    font-size: 11px;
+    color: #374151;
+}
+
+.voice-error {
+    margin: 0;
+    font-size: 11px;
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 4px;
+    padding: 6px;
+}
+
+.voice-review {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.voice-review label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #374151;
+}
+
 /* Loader */
 .loader {
     border: 2px solid rgba(255,255,255,0.3);

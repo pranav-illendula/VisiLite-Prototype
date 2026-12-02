@@ -97,8 +97,26 @@ Never commit `.env`, `vault.json`, backup `.bak` files, or real user profile dat
 - `GET /api/privacy/statistics` (authenticated)
 - `GET /api/performance/statistics` (authenticated)
 - `GET /api/audit/logs` (authenticated)
+- `GET /api/voice/status` (authenticated)
+- `POST /api/voice/transcribe` (authenticated, opt-in push-to-talk audio transcription)
 
 *Note: Server-side Playwright task endpoints (`/api/tasks*`) are not active in this extension-driven backend; if invoked from the frontend CommandBar, the UI surfaces the HTTP error inline.*
+
+## Opt-In Voice Mode (Push-to-Talk)
+
+Voice Mode is **disabled by default** (`VOICE_ENABLED=false`, `VOICE_PROVIDER=disabled`) and never runs always-on or background listening.
+
+### Whisper Options & Tradeoffs
+- **Local Whisper (`VOICE_PROVIDER=local_whisper`, recommended when enabled):** Uses `faster-whisper` (MIT license, CTranslate2 + bundled PyAV decoding; install from `requirements/optional.txt`). Keeps audio 100% on the local CPU (typically 1–3s for short commands with `base.en` / `int8`, ~150–300 MB packages + ~145 MB model download on first run, no separate `ffmpeg` binary required on Windows). Never silently falls back to cloud APIs if unavailable.
+- **Hosted Whisper (`VOICE_PROVIDER=hosted_whisper` + `VOICE_HOSTED_OPT_IN=true` + `VOICE_API_KEY`):** Uses backend `httpx` to send **only** the authorized audio recording (never DOM, vault, or profile data) after you stop recording. Zero extra dependencies and low latency, but audio is transmitted to the configured external provider.
+
+### Setup & Troubleshooting
+1. Set in `.env`:
+   - Local: `VOICE_ENABLED=true`, `VOICE_PROVIDER=local_whisper`, `VOICE_MODEL=base.en` (and `pip install -r requirements/optional.txt`).
+   - Hosted: `VOICE_ENABLED=true`, `VOICE_PROVIDER=hosted_whisper`, `VOICE_HOSTED_OPT_IN=true`, `VOICE_API_KEY=...`, `VOICE_MODEL=whisper-1`.
+2. In the Chrome Extension popup (or frontend CommandBar), enable **Opt-in Voice Mode (Push-to-Talk)**, click **Start Recording**, speak, click **Stop & Transcribe**, review/edit the transcript, and click **Confirm & Submit**.
+3. **Microphone permissions in Chrome MV3:** If Chrome dismisses the mic prompt inside the popup, click **Grant Mic** to open `mic_permission.html` on the extension origin and allow microphone access once.
+4. **Limits:** Max 5 MB upload (`VOICE_MAX_BYTES`), max 30s recording (`VOICE_MAX_DURATION_SECONDS`), allowlisted audio MIME types (`webm`, `ogg`, `wav`, `mp3`, `mp4`). Voice transcripts never unlock the vault or bypass Action Guard confirmation modals.
 
 ## Tests
 

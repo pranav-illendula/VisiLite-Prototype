@@ -21,11 +21,13 @@ This reference documents the actual implemented runtime behavior across the Chro
 - `background.js`: Manages `activeRun` (`runId`, `step`, `history` persisted in `chrome.storage.session`), `sender.id === chrome.runtime.id` verification, `AbortController` cancellation, `STOP_AGENT` cleanup, `X-VisiLite-Token` headers, `CALL_BACKEND` (`/api/plan`), post-execution `history` recording (`ACTION_EXECUTED`), and `CONFIRM_ACTION` (`/api/actions/confirm`), dropping stale or cross-origin responses.
 - `content.js`: Extracts bounded, privacy-redacted DOM context (including `<form action>`/`formaction` and query/hash-stripped URLs); renders safe `textContent`-only Action Guard modals inside a closed Shadow DOM (`attachShadow({ mode: "closed" })`, zero `innerHTML`); enforces client-side pre-execution checks (allowed local URLs excluding `:8000`, interactable targets, `<form action>` validation, modal URL stability, cancellation inside `typeText()`, no unresolved tokens, and mandatory confirmation for sensitive fields).
 - `privacy.js`: `window.PrivacyScanner` performs DOM heuristic (across `input`, `textarea`, `select`, and `contenteditable`) and regex PII redaction plus blurred visual overlays.
-- `popup.html` / `popup.js` / `popup.css`: Provides task input, **Stop** cancellation, local API token storage (`chrome.storage.local`), and explicit vault unlock/lock controls.
+- `popup.html` / `popup.js` / `popup.css`: Provides task input, **Stop** cancellation, local API token storage (`chrome.storage.local`), explicit vault unlock/lock controls, and opt-in Push-to-Talk Voice Mode (transcript review/edit + explicit Confirm before submission).
+- `mic_permission.html` / `mic_permission.js`: Extension-origin microphone permission helper tab for Chrome MV3.
 
 ### `/backend` (FastAPI Privacy Gateway & Planner)
 - `app/main.py`: FastAPI app with narrowed CORS and startup token initialization.
-- `app/api/routes.py`: Authenticated `/api/plan`, `/api/actions/confirm`, `/api/actions/validate`, `/api/vault/{status,unlock,lock}`, `/api/privacy/{analyze,statistics}`, `/api/performance/statistics`, `/api/audit/logs`, plus public `/api/system/health`.
+- `app/api/routes.py`: Authenticated `/api/plan`, `/api/actions/confirm`, `/api/actions/validate`, `/api/vault/{status,unlock,lock}`, `/api/voice/{status,transcribe}`, `/api/privacy/{analyze,statistics}`, `/api/performance/statistics`, `/api/audit/logs`, plus public `/api/system/health`.
+- `app/voice/transcriber.py`: Opt-in Push-to-Talk Whisper service (`local_whisper` via `faster-whisper` or explicit opt-in `hosted_whisper` via `httpx`), validating MIME type, upload size, and duration without silent local-to-cloud fallback or secret/transcript logging.
 - `app/security/vault.py`: `PersonalVault` (Argon2id + AES-256-GCM with cryptographic key verification and atomic writes).
 - `app/security/guard.py`: `ActionGuard` shared fail-closed validation and confirmation policy.
 - `app/security/domains.py`: `host_allowed` / `assert_allowed` (`http`/`https`, rejects dangerous schemes and embedded credentials).

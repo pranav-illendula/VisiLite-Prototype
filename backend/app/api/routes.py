@@ -8,7 +8,7 @@ from threading import Lock
 from typing import Any, Optional
 from urllib.parse import urlsplit, urlunsplit
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
@@ -25,6 +25,8 @@ from app.models.schemas import (
     SanitizedElement,
     Sensitivity,
     StructuredAction,
+    VoiceStatusResponse,
+    VoiceTranscribeResponse,
 )
 from app.privacy.detector import detect_hybrid
 from app.privacy.sanitizer import PrivacyGatewayError, redact_text
@@ -33,6 +35,7 @@ from app.security.domains import assert_allowed
 from app.security.guard import guard
 from app.security.injection import extract_untrusted_instructions, strip_injection_from_context
 from app.security.vault import VaultItemNotFoundError, VaultLockedError, vault
+from app.voice.transcriber import VoiceServiceError, get_voice_status, transcribe_audio
 
 router = APIRouter()
 
@@ -516,3 +519,49 @@ async def confirm_action(req: ActionConfirmRequest):
         destination=safe_dest_url,
     )
     return action_to_run
+
+
+@router.get("/voice/status", response_model=VoiceStatusResponse, dependencies=[Depends(require_api_token)])
+async def voice_status():
+    return get_voice_status()
+
+
+@router.post("/voice/transcribe", response_model=VoiceTranscribeResponse, dependencies=[Depends(require_api_token)])
+async def voice_transcribe(
+    file: UploadFile = File(...),
+    duration_ms: Optional[int] = Form(default=None),
+):
+    max_bytes = settings.voice_max_bytes
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(65536)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            await file.close()
+            max_mb = round(max_bytes / (1024 * 1024), 2)
+            raise HTTPException(
+                status_code=413,
+                detail=f"Audio recording exceeds maximum allowed size ({max_mb} MB).",
+            )
+        chunks.append(chunk)
+
+    audio_bytes = b"".join(chunks)
+    content_type = file.content_type
+    await file.close()
+
+    try:
+        result = await transcribe_audio(audio_bytes, content_type, duration_ms=duration_ms)
+    except VoiceServiceError as exc:
+        audit.emit("VOICE_TRANSCRIBE_FAILED", status_code=exc.status_code)
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+    audit.emit(
+        "VOICE_TRANSCRIBED",
+        provider=result.provider,
+        empty=result.empty,
+        byte_size=len(audio_bytes),
+    )
+    return result

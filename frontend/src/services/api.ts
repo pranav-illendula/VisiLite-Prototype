@@ -5,6 +5,8 @@ import type {
   TaskCreate,
   TaskStatus,
   VaultStatusResponse,
+  VoiceStatusResponse,
+  VoiceTranscribeResponse,
 } from "../types";
 
 const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
@@ -74,7 +76,8 @@ async function parseErrorDetail(response: Response): Promise<string> {
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getApiToken();
   const headers = new Headers(init?.headers);
-  if (!headers.has("Content-Type")) {
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  if (!isFormData && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   if (token && !headers.has("X-VisiLite-Token")) {
@@ -126,4 +129,15 @@ export const api = {
     requestJson<TaskStatus>(`/api/tasks/${encodeURIComponent(id)}/cancel`, {
       method: "POST",
     }),
+  getVoiceStatus: () => requestJson<VoiceStatusResponse>("/api/voice/status"),
+  transcribeVoice: (audioBlob: Blob, durationMs: number, signal?: AbortSignal) => {
+    const formData = new FormData();
+    formData.append("file", audioBlob, "voice-command.webm");
+    formData.append("duration_ms", String(Math.max(0, Math.round(durationMs))));
+    return requestJson<VoiceTranscribeResponse>("/api/voice/transcribe", {
+      method: "POST",
+      body: formData,
+      signal,
+    });
+  },
 };

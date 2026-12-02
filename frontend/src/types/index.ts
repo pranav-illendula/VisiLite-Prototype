@@ -74,3 +74,23 @@ export type VaultStatusResponse = {
   locked: boolean;
   fields: string[];
 };
+
+export type VoiceStatusResponse = {
+  enabled: boolean;
+  provider: string;
+  mode_label: string;
+  hosted_opt_in: boolean;
+  available: boolean;
+  max_bytes: number;
+  max_duration_seconds: number;
+  allowed_mime_types: string[];
+  disclosure: string;
+  unavailable_reason?: string | null;
+};
+
+export type VoiceTranscribeResponse = {
+  transcript: string;
+  provider: string;
+  duration_seconds?: number | null;
+  empty: boolean;
+};

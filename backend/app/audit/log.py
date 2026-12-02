@@ -27,6 +27,10 @@ SENSITIVE_KEYS = {
     "x_visilite_token",
     "card_number",
     "account_number",
+    "transcript",
+    "audio",
+    "audio_bytes",
+    "voice_api_key",
 }
 
 

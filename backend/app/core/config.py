@@ -33,6 +33,22 @@ class Settings(BaseSettings):
     allowed_extension_ids: str = ""
     allow_chrome_extension_origins: bool = True
 
+    # Opt-in Voice Mode settings
+    voice_enabled: bool = False
+    voice_provider: str = "disabled"  # disabled | local_whisper | hosted_whisper
+    voice_hosted_opt_in: bool = False
+    voice_api_key: str = ""
+    voice_model: str = "base.en"
+    voice_hosted_endpoint: str = "https://api.openai.com/v1/audio/transcriptions"
+    voice_max_bytes: int = 5 * 1024 * 1024
+    voice_max_duration_seconds: int = 30
+    voice_timeout_seconds: int = 30
+    voice_allowed_mime_types: str = "audio/webm,audio/ogg,audio/wav,audio/x-wav,audio/mpeg,audio/mp4"
+
+    @property
+    def voice_allowed_mime_list(self) -> list[str]:
+        return [m.strip().lower() for m in self.voice_allowed_mime_types.split(",") if m.strip()]
+
     @property
     def allowed_domain_list(self) -> list[str]:
         return [d.strip().lower() for d in self.allowed_domains.split(",") if d.strip()]
