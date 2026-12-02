@@ -32,25 +32,40 @@ const PrivacyScanner = {
         }
     ],
 
-    // 3. High-Confidence DOM Heuristics (input fields that are inherently sensitive)
+    // 3. High-Confidence DOM Heuristics (input/textarea/select/contenteditable fields that are inherently sensitive)
     SENSITIVE_SELECTORS: [
         'input[type="password"]',
         'input[autocomplete*="cc-"]',
-        'input[name*="card"]', 'input[id*="card"]',
-        'input[name*="ssn"]', 'input[id*="ssn"]',
-        'input[name*="aadhaar"]', 'input[id*="aadhaar"]',
-        'input[name*="aadhar"]', 'input[id*="aadhar"]',
-        'input[name*="pan"]', 'input[id*="pan"]',
-        'input[name*="passport"]', 'input[id*="passport"]',
-        'input[name*="dob"]', 'input[id*="dob"]',
-        'input[name*="birth"]', 'input[id*="birth"]',
-        'input[name*="account"]', 'input[id*="account"]',
-        'input[name*="ifsc"]', 'input[id*="ifsc"]',
-        'input[name*="voter"]', 'input[id*="voter"]',
-        'input[name*="license"]', 'input[id*="license"]',
-        'input[name*="upi"]', 'input[id*="upi"]',
-        'input[autocomplete*="password"]'
+        'textarea[autocomplete*="cc-"]',
+        'select[autocomplete*="cc-"]',
+        'input[autocomplete*="password"]',
+        'textarea[autocomplete*="password"]'
     ].join(', '),
+
+    SENSITIVE_ATTR_REGEX: /\b(password|passcode|pin|otp|cvv|cvc|card|passport|ssn|aadhaar|aadhar|pan|ifsc|voter|license|upi|dob|birth|account|routing|secret)\b/i,
+
+    isSensitiveFormNode(node) {
+        if (!node || !node.tagName) return false;
+        const tag = node.tagName.toUpperCase();
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !node.isContentEditable) {
+            return false;
+        }
+        const type = (node.type || '').toLowerCase();
+        if (type === 'password') return true;
+        const autocomplete = (node.getAttribute && node.getAttribute('autocomplete')) || '';
+        if (/cc-|password/i.test(autocomplete)) return true;
+        const descriptor = [
+            node.id || '',
+            node.name || '',
+            (node.getAttribute && node.getAttribute('aria-label')) || '',
+            node.placeholder || '',
+            autocomplete
+        ]
+            .join(' ')
+            .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+            .replace(/[_-]+/g, ' ');
+        return this.SENSITIVE_ATTR_REGEX.test(descriptor);
+    },
 
     // Context-Aware Resolver: Classifies a candidate based on preceding text or parent DOM attributes
     resolveCandidate(matchString, candidateType, textBefore, nodeContext) {
@@ -126,9 +141,10 @@ const PrivacyScanner = {
         const perfStart = performance.now();
         const sensitiveElements = [];
 
-        // Pass 1: Strict DOM Heuristic Matches (Inputs, Passwords, etc)
-        const heuristicNodes = document.querySelectorAll(this.SENSITIVE_SELECTORS);
-        heuristicNodes.forEach(node => {
+        // Pass 1: Strict DOM Heuristic Matches (input, textarea, select, contenteditable)
+        const formNodes = document.querySelectorAll('input, textarea, select, [contenteditable="true"]');
+        formNodes.forEach(node => {
+            if (!this.isSensitiveFormNode(node)) return;
             const rect = node.getBoundingClientRect();
             if (rect.width > 0 && rect.height > 0) {
                 sensitiveElements.push({
@@ -154,7 +170,8 @@ const PrivacyScanner = {
             if (parentTag === 'SCRIPT' || parentTag === 'STYLE' || parentTag === 'NOSCRIPT') continue;
             
             // Generate semantic context from the parent element to resolve candidates
-            const nodeContext = [parent.id, parent.name, parent.className, parent.getAttribute('aria-label')].filter(Boolean).join(' ');
+            const cls = typeof parent.className === 'string' ? parent.className : '';
+            const nodeContext = [parent.id, parent.name, cls, parent.getAttribute('aria-label')].filter(Boolean).join(' ');
 
             // Sub-routine to push redaction rects
             const addRedaction = (matchStr, matchIndex, label, name) => {

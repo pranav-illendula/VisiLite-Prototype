@@ -1,3 +1,4 @@
+from app.core.config import settings
 from app.security.guard import ActionGuard
 from app.agent.llm import plan_action
 from app.models.schemas import ExtractedElement, PerceivedPage
@@ -37,7 +38,8 @@ def _empty_registration_page() -> PerceivedPage:
     )
 
 
-def test_registration_sanitized_plan_guard_resolve():
+def test_registration_sanitized_plan_guard_resolve(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "local")
     vault.reset()
     tokens = tokenize_profile(DEFAULT_PROFILE)
     page = _empty_registration_page()

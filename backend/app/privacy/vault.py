@@ -31,9 +31,11 @@ class TokenVault:
         return self._rev
         
     def sensitivity_for(self, token: str) -> Sensitivity:
-        # Dummy implementation for tests
-        if "PASSWORD" in token or "OTP" in token:
+        upper = (token or "").upper()
+        if any(marker in upper for marker in ("PASSWORD", "OTP", "CVV", "PIN", "SECRET")):
             return Sensitivity.SECRET
+        if any(marker in upper for marker in ("CARD", "BANK_ACCOUNT", "SSN", "AADHAAR", "PAN", "PASSPORT", "CRYPTO")):
+            return Sensitivity.HIGHLY_SENSITIVE
         return Sensitivity.PERSONAL
         
     def mappings_leaked_in(self, payload: str) -> bool:
@@ -43,6 +45,11 @@ class TokenVault:
         return False
         
     def has_raw_secret_in(self, payload: str) -> bool:
-        return self.mappings_leaked_in(payload)
+        if not payload:
+            return False
+        for _token, raw in self._rev.items():
+            if raw and len(raw) >= 3 and raw in payload:
+                return True
+        return False
 
 vault = TokenVault()

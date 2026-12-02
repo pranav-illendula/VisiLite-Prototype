@@ -4,8 +4,17 @@ __pycache__/
 node_modules/
 dist/
 .env
+.env.*
+!.env.example
 frontend/dist/
 benchmarks/last_run.json
 benchmarks/last_e2e.json
 .playwright-browsers/
 vault.json
+*.vault.json
+vault.json.*
+*.bak
+backend/app/security/vault.json*
+backend/data/user_profile.local.json
+api_error.log
+*.log

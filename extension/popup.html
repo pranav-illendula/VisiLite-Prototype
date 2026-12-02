@@ -15,13 +15,38 @@
 
         <main>
             <div class="input-group">
-                <textarea id="taskInput" placeholder="What should I do on this page? (e.g., 'Extract all pricing options' or 'Fill the login form')" rows="3"></textarea>
+                <textarea id="taskInput" placeholder="What should I do on this page? (e.g., 'Fill the registration form')" rows="3"></textarea>
             </div>
-            
-            <button id="runBtn" class="primary-btn">
-                <span id="btnText">Run Agent</span>
-                <span id="btnLoader" class="loader hidden"></span>
-            </button>
+
+            <div class="button-row">
+                <button id="runBtn" class="primary-btn">
+                    <span id="btnText">Run Agent</span>
+                    <span id="btnLoader" class="loader hidden"></span>
+                </button>
+                <button id="cancelBtn" class="secondary-btn hidden" type="button">Stop</button>
+            </div>
+
+            <details class="security-panel">
+                <summary>Local Security &amp; Vault</summary>
+                <div class="security-body">
+                    <label for="apiTokenInput">Local API Token (X-VisiLite-Token)</label>
+                    <div class="inline-row">
+                        <input id="apiTokenInput" type="password" placeholder="Paste backend API token" autocomplete="off">
+                        <button id="saveTokenBtn" type="button" class="small-btn">Save</button>
+                    </div>
+
+                    <div class="vault-row">
+                        <span id="vaultStatusText" class="vault-status">Vault: unknown</span>
+                        <button id="refreshVaultBtn" type="button" class="small-btn">Check</button>
+                    </div>
+
+                    <div class="inline-row">
+                        <input id="vaultPassInput" type="password" placeholder="Master password to unlock" autocomplete="off">
+                        <button id="unlockVaultBtn" type="button" class="small-btn">Unlock</button>
+                        <button id="lockVaultBtn" type="button" class="small-btn">Lock</button>
+                    </div>
+                </div>
+            </details>
 
             <div class="status-container">
                 <h3>Status</h3>

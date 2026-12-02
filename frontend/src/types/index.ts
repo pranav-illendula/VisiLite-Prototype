@@ -1,21 +1,34 @@
+export type TaskCreate = {
+  instruction: string;
+  start_url?: string;
+};
+
+export type PendingConfirmation = {
+  action?: string | { action?: string; element_id?: string };
+  element_id?: string;
+  value?: string;
+  destination?: string;
+  reason?: string;
+};
+
+export type TaskLastAction = {
+  action?: string;
+  element_id?: string;
+  reason?: string;
+};
+
 export type TaskStatus = {
   id: string;
   instruction: string;
-  status: string;
+  status: "idle" | "running" | "awaiting_confirmation" | "completed" | "failed" | "cancelled" | "blocked";
   current_url: string;
   current_page: string;
   current_action: string;
   step: number;
   message: string;
-  pending_confirmation?: {
-    action: string;
-    element_id?: string;
-    value?: string;
-    destination?: string;
-    reason?: string;
-  } | null;
+  pending_confirmation?: PendingConfirmation | null;
   last_model_context?: unknown;
-  last_action?: unknown;
+  last_action?: TaskLastAction | null;
   last_guard?: unknown;
 };
 
@@ -44,4 +57,20 @@ export type PerfStats = {
   completed_actions: number;
   ocr_events?: Array<Record<string, unknown>>;
   ocr_model_load_count?: number;
+};
+
+export type HealthResponse = {
+  status: string;
+  llm_provider: string;
+  llm_available: boolean;
+  ocr_enabled: boolean;
+  ocr_loaded: boolean;
+  browser_ready: boolean;
+  privacy_gateway: string;
+};
+
+export type VaultStatusResponse = {
+  initialized: boolean;
+  locked: boolean;
+  fields: string[];
 };

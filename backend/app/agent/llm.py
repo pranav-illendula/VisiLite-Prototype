@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Optional
 
 from pydantic import ValidationError
@@ -8,7 +9,12 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.core.metrics import metrics, timed
 from app.models.schemas import SanitizedContext, StructuredAction
+from app.privacy.sanitizer import PrivacyGatewayError
+from app.privacy.vault import vault as token_vault
 from app.security.injection import SYSTEM_POLICY
+from app.security.vault import vault as personal_vault
+
+logger = logging.getLogger(__name__)
 
 
 class LLMUnavailable(RuntimeError):
@@ -90,7 +96,7 @@ class LocalPlanner(LLMClient):
             ("destination", ["Destination"]),
             ("date", ["Travel Date", "Date of Birth"]),
             ("passenger", ["Passenger Name", "Full Name"]),
-            ("product", ["Product"] if False else []),
+            ("product", []),
             ("account", ["Account Number"]),
             ("beneficiary", ["Beneficiary"]),
             ("amount", ["Amount"]),
@@ -179,27 +185,34 @@ class GeminiPlanner(LLMClient):
         import time
         
         for attempt in range(max_retries):
-            with timed() as t:
-                response = httpx.post(
-                    url,
-                    json=payload,
-                    params={"key": settings.llm_api_key},
-                    headers={"Content-Type": "application/json"},
-                    timeout=60,
-                )
-            metrics.add(llm_calls=1, llm_latency_ms_total=t.ms)
-            
+            try:
+                with timed() as t:
+                    response = httpx.post(
+                        url,
+                        json=payload,
+                        headers={
+                            "Content-Type": "application/json",
+                            "x-goog-api-key": settings.llm_api_key,
+                        },
+                        timeout=60,
+                    )
+                metrics.add(llm_calls=1, llm_latency_ms_total=t.ms)
+            except httpx.HTTPError as exc:
+                logger.warning("Upstream LLM request error on attempt %s: %s", attempt + 1, type(exc).__name__)
+                if attempt < max_retries - 1:
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                raise LLMUnavailable("AI reasoning unavailable") from exc
+
             if response.status_code in (429, 503) and attempt < max_retries - 1:
-                # Wait 2 seconds before retrying on rate limit or high demand
                 time.sleep(2 * (attempt + 1))
                 continue
-                
+
             if response.status_code >= 400:
-                with open("api_error.log", "w") as f:
-                    f.write(f"API ERROR: {response.status_code}\nBODY: {response.text}")
+                logger.warning("Upstream LLM request failed with status %s", response.status_code)
                 raise LLMUnavailable("AI reasoning unavailable")
-            
-            break # Success, exit retry loop
+
+            break  # Success, exit retry loop
             
         try:
             resp_json = response.json()
@@ -211,15 +224,21 @@ class GeminiPlanner(LLMClient):
 
 
 def get_planner() -> LLMClient:
-    provider = settings.llm_provider.lower()
+    provider = (settings.llm_provider or "").strip().lower()
     if provider == "gemini":
-        if settings.llm_api_key:
-            return GeminiPlanner()
+        if not (settings.llm_api_key or "").strip():
+            raise LLMUnavailable("AI reasoning unavailable: Gemini API key is not configured.")
+        return GeminiPlanner()
+    if provider == "local":
         return LocalPlanner()
-    return LocalPlanner()
+    raise LLMUnavailable(f"Unsupported LLM provider: {settings.llm_provider}")
 
 
-def plan_action(context: SanitizedContext, extra: str = "") -> StructuredAction:
+def plan_action(context: SanitizedContext, extra: str = "", *, personal_vault=None) -> StructuredAction:
+    if vault_has_raw_in_context(context, extra=extra, personal_vault=personal_vault):
+        metrics.set(raw_pii_sent_to_ai=metrics.metrics.raw_pii_sent_to_ai + 1)
+        raise PrivacyGatewayError("Raw vault secret detected in planner payload; failing closed.")
+
     planner = get_planner()
     try:
         action = planner.plan(context, extra)
@@ -228,10 +247,22 @@ def plan_action(context: SanitizedContext, extra: str = "") -> StructuredAction:
     except (ValidationError, json.JSONDecodeError, KeyError, TypeError) as exc:
         raise ValueError(f"Malformed model output: {exc}") from exc
     metrics.add(sanitized_context_sent=1)
-    if vault_has_raw_in_context(context):
-        metrics.set(raw_pii_sent_to_ai=metrics.metrics.raw_pii_sent_to_ai + 1)
     return action
 
 
-def vault_has_raw_in_context(context: SanitizedContext) -> bool:
+def vault_has_raw_in_context(context: SanitizedContext, extra: str = "", *, personal_vault=None) -> bool:
+    blob = context.model_dump_json()
+    if extra:
+        blob = f"{blob}\n{extra}"
+    if token_vault.has_raw_secret_in(blob):
+        return True
+    pv = personal_vault if personal_vault is not None else globals()["personal_vault"]
+    if not pv.is_locked():
+        try:
+            for field in pv.list_fields():
+                raw = pv.get(field)
+                if raw and len(raw) >= 4 and raw in blob:
+                    return True
+        except Exception:
+            return True
     return False

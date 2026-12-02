@@ -24,7 +24,7 @@
     <div class="card">
         <p>Email: <span class="metric">john.doe@example.com</span></p>
         <p>US Phone: <span class="metric">+1 (555) 867-5309</span></p>
-        <p>Indian Phone: <span class="metric">+91 9876543210</span></p>
+        <p>Indian Phone: <span class="metric">+91 9000000001</span></p>
         <p>Another Indian Phone: <span class="metric">7890123456</span></p>
     </div>
 
@@ -41,7 +41,7 @@
     <div class="card">
         <p>Credit Card (Visa): <span class="metric">4532015112830366</span></p>
         <p>Credit Card (MasterCard): <span class="metric">5425233430109903</span></p>
-        <p>UPI ID: <span class="metric">vivek.duvva@okicici</span></p>
+        <p>UPI ID: <span class="metric">synthetic.demo@okicici</span></p>
         <p>IFSC Code: <span class="metric">SBIN0001234</span></p>
         <p>SSN: <span class="metric">123-45-6789</span></p>
     </div>
@@ -56,12 +56,12 @@
     <h2>🤔 Context-Aware Resolution (False Positive Tests)</h2>
     <div class="card">
         <p><strong>Should Redact:</strong></p>
-        <p>Mobile Number: <span class="metric">7019847443</span></p>
+        <p>Mobile Number: <span class="metric">9000000002</span></p>
         <p>Bank Acct: <span class="metric">1234567890123</span></p>
         <p>Date of Birth: <span class="metric">15/08/1995</span></p>
         <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
         <p><strong>Should Preserve (NOT Redact):</strong></p>
-        <p>Order No: <span class="metric">7019847443</span></p>
+        <p>Order No: <span class="metric">9000000002</span></p>
         <p>Tracking ID: <span class="metric">1234567890123</span></p>
         <p>Event Date: <span class="metric">15/08/1995</span></p>
     </div>
@@ -76,13 +76,13 @@
     <div class="card">
         <form onsubmit="return false;">
             <label for="full_name">Full Name</label>
-            <input type="text" id="full_name" name="full_name" value="Sai Vivek Duvva" placeholder="Enter your full name">
+            <input type="text" id="full_name" name="full_name" value="Synthetic Demo User" placeholder="Enter your full name">
 
             <label for="email_field">Email Address</label>
-            <input type="email" id="email_field" name="email" value="vivek@iiitk.ac.in">
+            <input type="email" id="email_field" name="email" value="synthetic.demo@example.invalid">
 
             <label for="password_field">Password</label>
-            <input type="password" id="password_field" name="password" value="supersecret123">
+            <input type="password" id="password_field" name="password" value="SYNTHETIC-PASSWORD-FIXTURE">
 
             <label for="aadhaar_field">Aadhaar Number</label>
             <input type="text" id="aadhaar_field" name="aadhaar" value="9876 5432 1098">
@@ -108,12 +108,13 @@
     <script>
         setInterval(() => {
             if (window.__vlite_perf) {
-                document.getElementById('perf-status').innerHTML = 
-                    `✅ Privacy Scan: <strong>${window.__vlite_perf.lastScanMs || '—'}ms</strong> | ` +
-                    `DOM Extract: <strong>${window.__vlite_perf.lastExtractMs || '—'}ms</strong> | ` +
-                    `PII Items Found: <strong>${window.__vlite_perf.piiCount || 0}</strong> | ` +
-                    `Elements Scanned: <strong>${window.__vlite_perf.elementCount || 0}</strong> | ` +
-                    `Last Step Latency: <strong>${window.__vlite_perf.lastStepMs || '—'}ms</strong>`;
+                const statusEl = document.getElementById('perf-status');
+                statusEl.textContent =
+                    `Privacy Scan: ${window.__vlite_perf.lastScanMs || '—'}ms | ` +
+                    `DOM Extract: ${window.__vlite_perf.lastExtractMs || '—'}ms | ` +
+                    `PII Items Found: ${window.__vlite_perf.piiCount || 0} | ` +
+                    `Elements Scanned: ${window.__vlite_perf.elementCount || 0} | ` +
+                    `Last Step Latency: ${window.__vlite_perf.lastStepMs || '—'}ms`;
             }
         }, 1000);
     </script>

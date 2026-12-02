@@ -1,6 +1,10 @@
-﻿from fastapi import APIRouter
-from app.core.config import settings
-router = APIRouter()
+﻿from fastapi import APIRouter, Depends
+
+from app.security.auth import require_api_token
+
+router = APIRouter(dependencies=[Depends(require_api_token)])
+
+
 @router.get("/debug")
 def debug():
-    return {"model": settings.llm_model, "key_len": len(settings.llm_api_key)}
+    return {"status": "ok"}

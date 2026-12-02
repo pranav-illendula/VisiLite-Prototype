@@ -27,9 +27,32 @@ class Settings(BaseSettings):
     backend_port: int = 8000
     test_sites_port: int = 3000
 
+    # Local trust boundary settings
+    visilite_api_token: str = ""
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    allowed_extension_ids: str = ""
+    allow_chrome_extension_origins: bool = True
+
     @property
     def allowed_domain_list(self) -> list[str]:
         return [d.strip().lower() for d in self.allowed_domains.split(",") if d.strip()]
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        for ext_id in self.allowed_extension_ids.split(","):
+            cleaned = ext_id.strip()
+            if cleaned:
+                origins.append(f"chrome-extension://{cleaned}")
+        return origins
+
+    @property
+    def extension_origin_regex(self) -> str | None:
+        if self.allowed_extension_ids.strip():
+            return None
+        if self.allow_chrome_extension_origins:
+            return r"^chrome-extension://[a-p]{32}$"
+        return None
 
 
 settings = Settings()

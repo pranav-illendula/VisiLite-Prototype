@@ -41,6 +41,8 @@ class ExtractedElement(BaseModel):
     text: str = ""
     visible: bool = True
     enabled: bool = True
+    href: Optional[str] = None
+    form_action: Optional[str] = None
     sensitive_hint: str = ""
     bbox: Optional[dict[str, float]] = None
 
@@ -63,8 +65,13 @@ class SanitizedElement(BaseModel):
     label: str
     type: str
     tag: str = ""
+    name: str = ""
     text: str = ""
     value: str
+    href: Optional[str] = None
+    form_action: Optional[str] = None
+    visible: bool = True
+    enabled: bool = True
     sensitivity: Sensitivity
     token: Optional[str] = None
 
@@ -91,6 +98,8 @@ class StructuredAction(BaseModel):
     url: Optional[str] = None
     reason: str = ""
     extract_fields: list[str] = Field(default_factory=list)
+    confirmation_id: Optional[str] = None
+    pending_summary: Optional[dict[str, Any]] = None
 
 
 class ActionDecision(BaseModel):

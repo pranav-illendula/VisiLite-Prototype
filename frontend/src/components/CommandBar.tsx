@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Send } from 'lucide-react';
-import { api, TaskStatus } from '../api';
+import React, { useState } from "react";
+import { Send } from "lucide-react";
+import { api, ApiError } from "../services/api";
+import type { TaskStatus } from "../types";
 
 interface CommandBarProps {
   onTaskStarted: (task: TaskStatus) => void;
@@ -8,39 +9,42 @@ interface CommandBarProps {
 }
 
 export function CommandBar({ onTaskStarted, disabled }: CommandBarProps) {
-  const [instruction, setInstruction] = useState('');
-
+  const [instruction, setInstruction] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!instruction.trim()) return;
 
     setLoading(true);
+    setError(null);
     try {
-      const task = await api.createTask({
-        instruction
-      });
-      setInstruction('');
+      const task = await api.createTask({ instruction: instruction.trim() });
+      setInstruction("");
       onTaskStarted(task);
     } catch (err) {
-      console.error(err);
-      alert("Failed to start task. Is backend running?");
+      if (err instanceof ApiError && err.status === 404) {
+        setError(
+          "Web task runner endpoint (/api/tasks) is not enabled in extension-only mode. Run tasks from the Chrome Extension popup."
+        );
+      } else {
+        setError(err instanceof Error ? err.message : "Failed to start task.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="card" style={{ marginBottom: '2rem' }}>
+    <div className="card" style={{ marginBottom: "2rem" }}>
       <h2 className="card-title">Command VisiLite</h2>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
         <div className="input-group">
           <input
             type="text"
             className="input"
-            placeholder="e.g. Log into my account and check my balance..."
+            placeholder="e.g. Complete the registration form using saved vault tokens..."
             value={instruction}
             onChange={(e) => setInstruction(e.target.value)}
             disabled={disabled || loading}
@@ -50,6 +54,22 @@ export function CommandBar({ onTaskStarted, disabled }: CommandBarProps) {
             {loading ? "Starting..." : "Run"}
           </button>
         </div>
+
+        {error && (
+          <div
+            role="alert"
+            style={{
+              padding: "0.625rem 0.75rem",
+              borderRadius: "var(--radius-md)",
+              backgroundColor: "rgba(239, 68, 68, 0.08)",
+              border: "1px solid var(--danger-color)",
+              color: "var(--danger-color)",
+              fontSize: "0.875rem",
+            }}
+          >
+            {error}
+          </div>
+        )}
       </form>
     </div>
   );

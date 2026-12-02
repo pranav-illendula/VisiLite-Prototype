@@ -55,33 +55,45 @@ def resolve_candidate(match_string: str, candidate_type: str, text_before: str, 
 
 def detect_hybrid(text: str, context_str: str = "", input_type: str = "") -> list[Finding]:
     findings = []
-    
-    if input_type == "password" and text.strip():
+    if not text:
+        return findings
+
+    lowered_ctx = (context_str or "").lower()
+    stripped = text.strip()
+    is_token_placeholder = stripped.startswith("<") and stripped.endswith(">")
+
+    if (input_type == "password" or any(k in lowered_ctx for k in ("password", "passcode"))) and stripped and not is_token_placeholder:
         findings.append(Finding("PASSWORD", text, Sensitivity.SECRET))
         return findings
-    
+
     for name, pattern in PATTERNS:
         for match in re.finditer(pattern, text, re.IGNORECASE):
             findings.append(Finding(name, match.group(0), Sensitivity.HIGHLY_SENSITIVE))
-            
+
     for name, pattern in CANDIDATE_PATTERNS:
         for match in re.finditer(pattern, text, re.IGNORECASE):
             start = max(0, match.start() - 40)
             text_before = text[start:match.start()]
             resolved = resolve_candidate(match.group(0), name, text_before, context_str)
             if resolved:
-                if "otp" in context_str.lower() or "otp" in text_before.lower():
+                if "otp" in lowered_ctx or "otp" in text_before.lower():
                     findings.append(Finding(resolved, match.group(0), Sensitivity.SECRET))
                 else:
                     findings.append(Finding(resolved, match.group(0), Sensitivity.HIGHLY_SENSITIVE))
-                
+
     # Extra check for OTP that is just digits but context says OTP
-    if "otp" in context_str.lower() or "otp" in text.lower():
-        # simple 4-8 digit OTP
+    if ("otp" in lowered_ctx or "otp" in text.lower()) and not is_token_placeholder:
         for match in re.finditer(r"\b\d{4,8}\b", text):
-            # check context again
             start = max(0, match.start() - 40)
-            if "otp" in text[start:match.start()].lower() or "otp" in context_str.lower():
+            if "otp" in text[start:match.start()].lower() or "otp" in lowered_ctx:
                 findings.append(Finding("OTP", match.group(0), Sensitivity.SECRET))
+
+    # Extra check for CVV/CVC that is 3-4 digits in a CVV context
+    if ("cvv" in lowered_ctx or "cvc" in lowered_ctx or "cvv" in text.lower() or "cvc" in text.lower()) and not is_token_placeholder:
+        for match in re.finditer(r"\b\d{3,4}\b", text):
+            start = max(0, match.start() - 40)
+            before = text[start:match.start()].lower()
+            if "cvv" in before or "cvc" in before or "cvv" in lowered_ctx or "cvc" in lowered_ctx:
+                findings.append(Finding("CVV", match.group(0), Sensitivity.SECRET))
 
     return findings
